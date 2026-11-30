@@ -6,9 +6,9 @@ This repository stores documentation samples produced through the Spec-Driven De
 
 The Python evaluation script is intended to analyze the SDD-produced Markdown (`.md`) files in `testing_files`. Files are organized first by study stage and then by tool. Each tool folder contains specification files produced by workflows run with that tool on different study cases. The analysis focuses on the structure and syntactic content of the Markdown files to identify topics relevant to software development; it does not aim to classify the subject matter of the study cases. The knowledge areas in the latest SWEBOK Guide (Version 4.0a) serve as the reference for topic relevance. A copy of the guide is included in [`docs/swebok-v4.pdf`](docs/swebok-v4.pdf) for convenient access and to document the reference used by this study.
 
-The output is four Excel workbooks in `reports`, one per study stage. Each workbook contains three worksheets: all classification records for the stage; knowledge-area weights by tool; and topic weights by tool. The two weight sheets include every area and topic found, ordered by tool and then by descending percentage weight within each tool.
+The output is eight Excel workbooks in `reports`, with two reports per study stage: `etapa_x.xlsx` with Spanish explanations and `etapa_x_english.xlsx` with English explanations. Each workbook contains three worksheets: all classification records for the stage; knowledge-area weights by tool; and topic weights by tool. The two weight sheets include every area and topic found, ordered by tool and then by descending percentage weight within each tool.
 
-The script traverses the stage folders in `testing_files` and, within each stage, processes the five tool folders. Each stage is written to its own workbook in `reports`. The `Records` sheet contains `tool`, `KA`, `topic`, `alignment`, a per-classification `justification` in Spanish, and `steps`. The justification summarizes the evidence behind the KA/topic and its alignment score in 2–3 sentences. `steps` contains four numbered lines in one cell: what the model looked for, the Markdown evidence it found, how it mapped that evidence to SWEBOK, and how it applied the alignment rubric. These explanatory fields appear only in `Records`; the weight sheets contain aggregated values. In the weight sheets, each KA or KA/topic's accumulated alignment is divided by that tool's total alignment for the stage. This gives each tool its own percentage distribution, independent of its number of source files. All represented KAs and topics are included, ordered by tool and then from highest to lowest percentage weight.
+The script traverses the stage folders in `testing_files` and, within each stage, processes the five tool folders. For each Markdown file, it evaluates the classifications once and asks the model for semantically equivalent Spanish and English explanations. The `Records` sheet contains `tool`, `KA`, `topic`, `alignment`, `justification`, and `steps`; the explanatory fields use the language indicated by the workbook. The justification summarizes the evidence behind the KA/topic and its alignment score in 2–3 sentences. `steps` contains four numbered lines in one cell: what the model looked for, the Markdown evidence it found, how it mapped that evidence to SWEBOK, and how it applied the alignment rubric. KA and topic names retain their official SWEBOK labels in both reports. These explanatory fields appear only in `Records`; the weight sheets contain aggregated values. In the weight sheets, each KA or KA/topic's accumulated alignment is divided by that tool's total alignment for the stage. This gives each tool its own percentage distribution, independent of its number of source files. All represented KAs and topics are included, ordered by tool and then from highest to lowest percentage weight.
 
 ## Repository layout
 
@@ -30,13 +30,17 @@ The repository includes [`docs/swebok-v4.pdf`](docs/swebok-v4.pdf), a local copy
 |   |-- etapa_3/       # Same five tool folders
 |   `-- etapa_4/       # Same five tool folders
 `-- reports/
-    |-- etapa_1.xlsx   # Generated report for stage 1
-    |-- etapa_2.xlsx   # Generated report for stage 2
-    |-- etapa_3.xlsx   # Generated report for stage 3
-    `-- etapa_4.xlsx   # Generated report for stage 4
+    |-- etapa_1.xlsx          # Spanish report for stage 1
+    |-- etapa_1_english.xlsx  # English report for stage 1
+    |-- etapa_2.xlsx          # Spanish report for stage 2
+    |-- etapa_2_english.xlsx  # English report for stage 2
+    |-- etapa_3.xlsx          # Spanish report for stage 3
+    |-- etapa_3_english.xlsx  # English report for stage 3
+    |-- etapa_4.xlsx          # Spanish report for stage 4
+    `-- etapa_4_english.xlsx  # English report for stage 4
 ```
 
-Place each tool's workflow-generated specification `.md` files in the matching tool folder within the relevant stage. The workbook files are planned outputs and will be generated by the script; their detailed naming and formatting may be refined as the script is updated.
+Place each tool's workflow-generated specification `.md` files in the matching tool folder within the relevant stage. The workbook files are generated by the script; existing Spanish reports are overwritten when a stage is processed, and the corresponding English reports are created or replaced.
 
 ## Requirements
 

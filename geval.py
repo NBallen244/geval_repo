@@ -233,14 +233,21 @@ For each identified element (up to 5), assign an "alignment" from 1 to 10 based 
 - 4 to 6: Secondary presence. Clear code blocks, diagrams, or schemas exist, but it shares focus with other topics.
 - 1 to 3: Minor mention. Touched upon very superficially or marginally.
 
-For every classification, also provide a "justification" in Spanish consisting of 2 to 3 sentences. Explain which evidence in the document supports the selected KA/topic and why that evidence warrants the assigned alignment score. Keep the justification specific to that classification.
+For every classification, provide a "justification_es" in Spanish consisting of 2 to 3 sentences. Explain which evidence in the document supports the selected KA/topic and why that evidence warrants the assigned alignment score. Keep the justification specific to that classification.
 
-For every classification, also provide a "steps" array containing exactly FOUR concise steps in Spanish, in this order:
+For every classification, provide a "steps_es" array containing exactly FOUR concise steps in Spanish, in this order:
 1. Búsqueda: state what technical aspect, artifact, pattern, practice and/or content you looked for to evaluate this KA/topic.
 2. Evidencia: identify the evidence found in the Markdown, using its heading or a short excerpt when available. Do not invent evidence.
 3. Relación: explain how that evidence maps to the selected SWEBOK KA and topic.
 4. Rúbrica: explain how the evidence supports the selected alignment score under the rubric above, identifying the specific aspects or criteria that justify the score.
 Make these steps a concise, evidence-based explanation of the classification, not a transcript of private internal reasoning. Keep them specific to that classification and do not repeat the justification verbatim.
+
+Also provide a "justification_en" as a faithful English translation of "justification_es", preserving its meaning and evidence in 2 to 3 sentences. Provide a "steps_en" array as faithful English translations of "steps_es", containing exactly FOUR concise steps in this order:
+1. Search: what technical aspect, artifact, pattern, practice and/or content you looked for to evaluate this KA/topic.
+2. Evidence: the evidence found in the Markdown, using its heading or a short excerpt when available. Do not invent evidence.
+3. Mapping: how that evidence maps to the selected SWEBOK KA and topic.
+4. Rubric: how the evidence supports the selected alignment score under the rubric above, identifying the specific aspects or criteria that justify the score.
+Keep the English fields semantically equivalent to the Spanish fields. Do not add or omit evidence between languages.
 
 DOCUMENT:
 {test_case.input}
@@ -250,8 +257,7 @@ Return ONLY a valid JSON object containing an array named "classifications". Sor
 Exact example structure:
 {{
   "classifications": [
-    {{"KA": "Software Design", "topic": "Recording Software Designs", "alignment": 9, "justification": "El documento define estructuras y comportamientos del sistema. Ese contenido corresponde directamente al registro de diseños y justifica una alineación alta.", "steps": ["Búsqueda: busqué artefactos que describieran la estructura o el comportamiento del sistema.", "Evidencia: encontré secciones que detallan esas estructuras y comportamientos.", "Relación: esa documentación registra decisiones y descripciones de diseño de software.", "Rúbrica: el diseño ocupa el foco central del documento, por eso corresponde una alineación de 9."]}},
-    {{"KA": "Software Requirements", "topic": "Requirements Specification", "alignment": 8, "justification": "El documento formula requisitos y criterios de aceptación concretos. Son elementos centrales, aunque comparten el documento con otros temas.", "steps": ["Búsqueda: busqué requisitos funcionales y criterios de aceptación.", "Evidencia: encontré requisitos y criterios de éxito explícitos.", "Relación: esos elementos especifican el comportamiento esperado del software.", "Rúbrica: hay secciones extensas sobre requisitos, aunque el documento también cubre otros temas; corresponde una alineación de 8."]}}
+    {{"KA": "Software Design", "topic": "Recording Software Designs", "alignment": 9, "justification_es": "El documento define estructuras y comportamientos del sistema. Ese contenido corresponde directamente al registro de diseños y justifica una alineación alta.", "steps_es": ["Búsqueda: busqué artefactos que describieran la estructura o el comportamiento del sistema.", "Evidencia: encontré secciones que detallan esas estructuras y comportamientos.", "Relación: esa documentación registra decisiones y descripciones de diseño de software.", "Rúbrica: el diseño ocupa el foco central del documento, por eso corresponde una alineación de 9."], "justification_en": "The document defines the system's structures and behaviors. This content directly corresponds to recording software designs and warrants a high alignment score.", "steps_en": ["Search: I looked for artifacts describing the system's structure or behavior.", "Evidence: I found sections detailing those structures and behaviors.", "Mapping: this documentation records software design decisions and descriptions.", "Rubric: design is the document's central focus, which warrants an alignment score of 9."]}}
   ]
 }}
 """
@@ -271,23 +277,37 @@ Exact example structure:
                     alignment = int(item.get("alignment"))
                 except (TypeError, ValueError):
                     continue
-                justification = str(item.get("justification", "")).strip()
-                raw_steps = item.get("steps")
-                if (not isinstance(raw_steps, list)
-                        or len(raw_steps) != 4
-                        or any(not isinstance(step, str) or not step.strip() for step in raw_steps)):
+                justification_es = str(item.get("justification_es", "")).strip()
+                justification_en = str(item.get("justification_en", "")).strip()
+                raw_steps_es = item.get("steps_es")
+                raw_steps_en = item.get("steps_en")
+                valid_steps_es = (
+                    isinstance(raw_steps_es, list)
+                    and len(raw_steps_es) == 4
+                    and all(isinstance(step, str) and step.strip() for step in raw_steps_es)
+                )
+                valid_steps_en = (
+                    isinstance(raw_steps_en, list)
+                    and len(raw_steps_en) == 4
+                    and all(isinstance(step, str) and step.strip() for step in raw_steps_en)
+                )
+                if not valid_steps_es or not valid_steps_en:
                     continue
-                steps = [step.strip() for step in raw_steps]
+                steps_es = [step.strip() for step in raw_steps_es]
+                steps_en = [step.strip() for step in raw_steps_en]
                 if (ka in SWEBOK_TAXONOMY
                         and topic in SWEBOK_TAXONOMY[ka]
                         and 1 <= alignment <= 10
-                        and justification):
+                        and justification_es
+                        and justification_en):
                     normalized.append({
                         "KA": ka,
                         "topic": topic,
                         "alignment": alignment,
-                        "justification": justification,
-                        "steps": steps,
+                        "justification_es": justification_es,
+                        "steps_es": steps_es,
+                        "justification_en": justification_en,
+                        "steps_en": steps_en,
                     })
                     if len(normalized) == 5:
                         break
@@ -329,42 +349,47 @@ def ejecutar_analisis(modelo, tiempo_limite_minutos=0):
     time_limit_seconds = tiempo_limite_minutos * 60 if tiempo_limite_minutos > 0 else None
     start_time = time.monotonic()
 
-    def save_stage_report(stage, results):
-        columns = ["tool", "KA", "topic", "alignment", "justification", "steps"]
-        records = pd.DataFrame(results, columns=columns)
-        report_path = os.path.join(reports_root, f"{stage}.xlsx")
+    def save_stage_report(stage, results_es, results_en):
+        def write_report(results, suffix):
+            columns = ["tool", "KA", "topic", "alignment", "justification", "steps"]
+            records = pd.DataFrame(results, columns=columns)
+            report_path = os.path.join(reports_root, f"{stage}{suffix}.xlsx")
 
-        if records.empty:
-            ka_weights = pd.DataFrame(columns=["tool", "KA", "alignment", "weight_percent"])
-            topic_weights = pd.DataFrame(columns=["tool", "KA", "topic", "alignment", "weight_percent"])
-        else:
-            ka_weights = (
-                records.groupby(["tool", "KA"], as_index=False)["alignment"]
-                .sum()
-            )
-            ka_totals = ka_weights.groupby("tool")["alignment"].transform("sum")
-            ka_weights["weight_percent"] = (ka_weights["alignment"] / ka_totals * 100).round(2)
-            ka_weights = ka_weights.sort_values(
-                ["tool", "weight_percent", "KA"], ascending=[True, False, True]
-            ).reset_index(drop=True)
+            if records.empty:
+                ka_weights = pd.DataFrame(columns=["tool", "KA", "alignment", "weight_percent"])
+                topic_weights = pd.DataFrame(columns=["tool", "KA", "topic", "alignment", "weight_percent"])
+            else:
+                ka_weights = (
+                    records.groupby(["tool", "KA"], as_index=False)["alignment"]
+                    .sum()
+                )
+                ka_totals = ka_weights.groupby("tool")["alignment"].transform("sum")
+                ka_weights["weight_percent"] = (ka_weights["alignment"] / ka_totals * 100).round(2)
+                ka_weights = ka_weights.sort_values(
+                    ["tool", "weight_percent", "KA"], ascending=[True, False, True]
+                ).reset_index(drop=True)
 
-            topic_weights = (
-                records.groupby(["tool", "KA", "topic"], as_index=False)["alignment"]
-                .sum()
-            )
-            topic_totals = topic_weights.groupby("tool")["alignment"].transform("sum")
-            topic_weights["weight_percent"] = (topic_weights["alignment"] / topic_totals * 100).round(2)
-            topic_weights = topic_weights.sort_values(
-                ["tool", "weight_percent", "KA", "topic"], ascending=[True, False, True, True]
-            ).reset_index(drop=True)
+                topic_weights = (
+                    records.groupby(["tool", "KA", "topic"], as_index=False)["alignment"]
+                    .sum()
+                )
+                topic_totals = topic_weights.groupby("tool")["alignment"].transform("sum")
+                topic_weights["weight_percent"] = (topic_weights["alignment"] / topic_totals * 100).round(2)
+                topic_weights = topic_weights.sort_values(
+                    ["tool", "weight_percent", "KA", "topic"], ascending=[True, False, True, True]
+                ).reset_index(drop=True)
 
-        with pd.ExcelWriter(report_path, engine="openpyxl") as writer:
-            records.to_excel(writer, sheet_name="Records", index=False)
-            ka_weights.to_excel(writer, sheet_name="KA Weights", index=False)
-            topic_weights.to_excel(writer, sheet_name="Topic Weights", index=False)
-        print(f"Stage report saved: {report_path}")
+            with pd.ExcelWriter(report_path, engine="openpyxl") as writer:
+                records.to_excel(writer, sheet_name="Records", index=False)
+                ka_weights.to_excel(writer, sheet_name="KA Weights", index=False)
+                topic_weights.to_excel(writer, sheet_name="Topic Weights", index=False)
+            print(f"Stage report saved: {report_path}")
+
+        write_report(results_es, "")
+        write_report(results_en, "_english")
     for stage in stages:
-        stage_results = []
+        stage_results_es = []
+        stage_results_en = []
         print(f"\nProcessing {stage}...")
         try:
             for tool in tools:
@@ -385,26 +410,37 @@ def ejecutar_analisis(modelo, tiempo_limite_minutos=0):
                     test_case = LLMTestCase(input=content, actual_output="N/A")
                     sdd_metric.measure(test_case)
                     for classification in sdd_metric.evaluation_result:
-                        stage_results.append({
+                        common_fields = {
                             "tool": tool,
                             "KA": classification["KA"],
                             "topic": classification["topic"],
                             "alignment": classification["alignment"],
-                            "justification": classification["justification"],
+                        }
+                        stage_results_es.append({
+                            **common_fields,
+                            "justification": classification["justification_es"],
                             "steps": "\n".join(
                                 f"{index}. {step}"
-                                for index, step in enumerate(classification["steps"], start=1)
+                                for index, step in enumerate(classification["steps_es"], start=1)
+                            ),
+                        })
+                        stage_results_en.append({
+                            **common_fields,
+                            "justification": classification["justification_en"],
+                            "steps": "\n".join(
+                                f"{index}. {step}"
+                                for index, step in enumerate(classification["steps_en"], start=1)
                             ),
                         })
                     # Save after each file so interrupted runs keep completed work.
-                    save_stage_report(stage, stage_results)
+                    save_stage_report(stage, stage_results_es, stage_results_en)
 
                 if time_limit_seconds is not None and time.monotonic() - start_time >= time_limit_seconds:
                     break
         except KeyboardInterrupt:
             print(f"\nInterrupted; saving partial results for {stage}.")
         finally:
-            save_stage_report(stage, stage_results)
+            save_stage_report(stage, stage_results_es, stage_results_en)
 
         if time_limit_seconds is not None and time.monotonic() - start_time >= time_limit_seconds:
             break
